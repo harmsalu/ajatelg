@@ -83,7 +83,9 @@ def draw_back(c, card, x, y, w, h, bleed=0):
     ys = (38 if tall else 34) * k
     c.setFillColor(GOLD); c.setFont("PB", ys)
     # Poppins Bold digits are 0.745 em tall: put their middle exactly at the card's middle
-    c.drawCentredString(cx, y + h / 2 - 0.3725 * ys, str(card["Year"]))
+    # on the square card the year sits a little above centre so the space above and below looks even
+    lift = 0 if tall else 3 * mm * k
+    c.drawCentredString(cx, y + h / 2 - 0.3725 * ys + lift, str(card["Year"]))
     # title (bottom)
     lines, fs = fit_lines(card["Song"], "PI", (10 if tall else 9) * k, tw, 3, 6 * k)
     c.setFillColor(CREAM); c.setFont("PI", fs)
