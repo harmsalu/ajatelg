@@ -42,61 +42,64 @@ def fit_lines(text, font, size, width, max_lines, min_size):
     return simpleSplit(text, font, min_size, width)[:max_lines], min_size
 
 
-def background(c, x, y, s, bleed):
+def background(c, x, y, w, h, bleed):
     c.setFillColor(BG)
-    c.rect(x - bleed, y - bleed, s + 2 * bleed, s + 2 * bleed, stroke=0, fill=1)
+    c.rect(x - bleed, y - bleed, w + 2 * bleed, h + 2 * bleed, stroke=0, fill=1)
     # thin gold inner frame
     c.setStrokeColor(GOLD); c.setLineWidth(0.6)
     m = 3.2 * mm
-    c.roundRect(x + m, y + m, s - 2 * m, s - 2 * m, 3 * mm, stroke=1, fill=0)
+    c.roundRect(x + m, y + m, w - 2 * m, h - 2 * m, 3 * mm, stroke=1, fill=0)
 
 
-def draw_front(c, card, x, y, s, bleed=0):
+def draw_front(c, card, x, y, w, h, bleed=0):
     """QR side."""
-    background(c, x, y, s, bleed)
-    k = s / (65 * mm)
-    qs = 34 * mm * k; pad = 2.5 * mm * k
-    qx = x + (s - qs) / 2; qy = y + (s - qs) / 2 - 1.5 * mm * k
+    background(c, x, y, w, h, bleed)
+    k = w / (65 * mm)
+    qs = (34 if h <= w * 1.05 else 40) * mm * k; pad = 2.5 * mm * k
+    qx = x + (w - qs) / 2; qy = y + (h - qs) / 2 - 1.0 * mm * k
     c.setFillColor(CREAM)
     c.roundRect(qx - pad, qy - pad, qs + 2 * pad, qs + 2 * pad, 2.5 * mm * k, stroke=0, fill=1)
     c.drawImage(qr_image(URL.format(card["Card ID"])), qx, qy, qs, qs)
     c.setFillColor(CREAM); c.setFont("PB", 7.5 * k)
-    c.drawCentredString(x + s / 2, y + s - 9.3 * mm * k, TITLE)
+    c.drawCentredString(x + w / 2, y + h - 9.3 * mm * k, TITLE)
+    if h > w * 1.05:
+        c.setFillColor(GOLD); c.setFont("PM", 6 * k)
+        c.drawCentredString(x + w / 2, y + h - 13.5 * mm * k, EDITION)
     c.setFillColor(GOLD); c.setFont("PM", 6 * k)
-    c.drawCentredString(x + s / 2, y + 6.3 * mm * k, "SKÄNNI  •  KUULA  •  ARVA")
+    c.drawCentredString(x + w / 2, y + 6.3 * mm * k, "SKÄNNI  •  KUULA  •  ARVA")
 
-
-def draw_back(c, card, x, y, s, bleed=0):
+def draw_back(c, card, x, y, w, h, bleed=0):
     """Answer side: artist, year, title."""
-    background(c, x, y, s, bleed)
-    k = s / (65 * mm)
-    w = s - 12 * mm * k; cx = x + s / 2
+    background(c, x, y, w, h, bleed)
+    k = w / (65 * mm)
+    tall = h > w * 1.05
+    tw = w - 12 * mm * k; cx = x + w / 2
     # artist (top)
-    lines, fs = fit_lines(card["Artist"], "PM", 9 * k, w, 2, 6 * k)
+    lines, fs = fit_lines(card["Artist"], "PM", (10 if tall else 9) * k, tw, 3 if tall else 2, 6 * k)
     c.setFillColor(CREAM); c.setFont("PM", fs)
-    top = y + s - 11.5 * mm * k
+    top = y + h - (14 if tall else 11.5) * mm * k
     for i, ln in enumerate(lines):
         c.drawCentredString(cx, top - i * fs * 1.2, ln)
     # year (middle)
-    c.setFillColor(GOLD); c.setFont("PB", 34 * k)
-    c.drawCentredString(cx, y + s / 2 - 5.5 * mm * k, str(card["Year"]))
+    c.setFillColor(GOLD); c.setFont("PB", (38 if tall else 34) * k)
+    c.drawCentredString(cx, y + h / 2 - (6 if tall else 5.5) * mm * k, str(card["Year"]))
     # title (bottom)
-    lines, fs = fit_lines(card["Song"], "PI", 9 * k, w, 3, 6 * k)
+    lines, fs = fit_lines(card["Song"], "PI", (10 if tall else 9) * k, tw, 3, 6 * k)
     c.setFillColor(CREAM); c.setFont("PI", fs)
-    base = y + 15.5 * mm * k
+    base = y + (20 if tall else 15.5) * mm * k
     for i, ln in enumerate(lines):
         c.drawCentredString(cx, base + (len(lines) - 1 - i) * fs * 1.2, ln)
     # card id (small)
     c.setFillColor(MUTED); c.setFont("PR", 5 * k)
     c.drawCentredString(cx, y + 5.6 * mm * k, f"#{card['Card ID']}")
 
-
-def proof(cards, out, size_mm=65, cols=3, rows=4, gap_mm=4):
-    s = size_mm * mm; gap = gap_mm * mm
+def proof(cards, out, w_mm=65, h_mm=65, gap_mm=4):
+    w = w_mm * mm; h = h_mm * mm; gap = gap_mm * mm
     pw, ph = A4
-    gw = cols * s + (cols - 1) * gap; gh = rows * s + (rows - 1) * gap
+    cols = int((pw - 5 * mm + gap) // (w + gap)); rows = int((ph - 8 * mm + gap) // (h + gap))
+    gw = cols * w + (cols - 1) * gap; gh = rows * h + (rows - 1) * gap
     x0 = (pw - gw) / 2; y0 = (ph - gh) / 2
-    c = canvas.Canvas(out, pagesize=A4); c.setTitle("Muusika Ajatelg – proovileht")
+    c = canvas.Canvas(out, pagesize=A4); c.setTitle(f"Muusika Ajatelg – proovileht {w_mm:g}×{h_mm:g} mm")
     per = cols * rows
     for start in range(0, len(cards), per):
         chunk = cards[start:start + per]
@@ -105,29 +108,25 @@ def proof(cards, out, size_mm=65, cols=3, rows=4, gap_mm=4):
                 r, col = divmod(i, cols)
                 if side == "back":  # mirror columns so backs line up when printed double-sided (long-edge flip)
                     col = cols - 1 - col
-                x = x0 + col * (s + gap); y = y0 + gh - (r + 1) * s - r * gap
-                (draw_front if side == "front" else draw_back)(c, card, x, y, s)
+                x = x0 + col * (w + gap); y = y0 + gh - (r + 1) * h - r * gap
+                (draw_front if side == "front" else draw_back)(c, card, x, y, w, h)
             c.showPage()
     c.save()
 
-
-def print_file(cards, out, size_mm=65, bleed_mm=3):
-    s = size_mm * mm; b = bleed_mm * mm
-    c = canvas.Canvas(out, pagesize=(s + 2 * b, s + 2 * b)); c.setTitle("Muusika Ajatelg – trükifail")
+def print_file(cards, out, w_mm=65, h_mm=65, bleed_mm=3):
+    w = w_mm * mm; h = h_mm * mm; b = bleed_mm * mm
+    c = canvas.Canvas(out, pagesize=(w + 2 * b, h + 2 * b)); c.setTitle("Muusika Ajatelg – trükifail")
     for card in cards:
         for fn in (draw_front, draw_back):
-            fn(c, card, b, b, s, bleed=b); c.showPage()
+            fn(c, card, b, b, w, h, bleed=b); c.showPage()
     c.save()
 
-
 if __name__ == "__main__":
-    mode = sys.argv[1]; out = sys.argv[2]
-    size = float(sys.argv[3]) if len(sys.argv) > 3 else 65
+    # usage: make_cards.py proof|print OUT.pdf WxH [id1,id2,...]
+    mode, out = sys.argv[1], sys.argv[2]
+    w_mm, h_mm = (float(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "65x65").split("x"))
     cards = json.load(open("cards.json"))
     if len(sys.argv) > 4:
         ids = sys.argv[4].split(",")
         cards = [c for c in cards if c["Card ID"] in ids]
-    if mode == "proof":
-        proof(cards, out, size)
-    else:
-        print_file(cards, out, size)
+    (proof if mode == "proof" else print_file)(cards, out, w_mm, h_mm)
