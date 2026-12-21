@@ -55,16 +55,15 @@ def draw_front(c, card, x, y, w, h, bleed=0):
     """QR side."""
     background(c, x, y, w, h, bleed)
     k = w / (65 * mm)
-    qs = (34 if h <= w * 1.05 else 40) * mm * k; pad = 2.5 * mm * k
-    qx = x + (w - qs) / 2; qy = y + (h - qs) / 2 - 1.0 * mm * k
+    qs = (27 if h <= w * 1.05 else 33) * mm * k; pad = 2.5 * mm * k
+    qx = x + (w - qs) / 2; qy = y + (h - qs) / 2 - 1.5 * mm * k
     c.setFillColor(CREAM)
     c.roundRect(qx - pad, qy - pad, qs + 2 * pad, qs + 2 * pad, 2.5 * mm * k, stroke=0, fill=1)
     c.drawImage(qr_image(URL.format(card["Card ID"])), qx, qy, qs, qs)
     c.setFillColor(CREAM); c.setFont("PB", 7.5 * k)
     c.drawCentredString(x + w / 2, y + h - 9.3 * mm * k, TITLE)
-    if h > w * 1.05:
-        c.setFillColor(GOLD); c.setFont("PM", 6 * k)
-        c.drawCentredString(x + w / 2, y + h - 13.5 * mm * k, EDITION)
+    c.setFillColor(GOLD); c.setFont("PM", 6.5 * k)
+    c.drawCentredString(x + w / 2, y + h - 13.3 * mm * k, EDITION)
     c.setFillColor(GOLD); c.setFont("PM", 6 * k)
     c.drawCentredString(x + w / 2, y + 6.3 * mm * k, "SKÄNNI  •  KUULA  •  ARVA")
 
@@ -81,8 +80,10 @@ def draw_back(c, card, x, y, w, h, bleed=0):
     for i, ln in enumerate(lines):
         c.drawCentredString(cx, top - i * fs * 1.2, ln)
     # year (middle)
-    c.setFillColor(GOLD); c.setFont("PB", (38 if tall else 34) * k)
-    c.drawCentredString(cx, y + h / 2 - (6 if tall else 5.5) * mm * k, str(card["Year"]))
+    ys = (38 if tall else 34) * k
+    c.setFillColor(GOLD); c.setFont("PB", ys)
+    # Poppins Bold digits are 0.745 em tall: put their middle exactly at the card's middle
+    c.drawCentredString(cx, y + h / 2 - 0.3725 * ys, str(card["Year"]))
     # title (bottom)
     lines, fs = fit_lines(card["Song"], "PI", (10 if tall else 9) * k, tw, 3, 6 * k)
     c.setFillColor(CREAM); c.setFont("PI", fs)
