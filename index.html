@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a1020">
+<title>Muusika Ajatelg</title>
+<style>
+  :root {
+    --bg: #2a0a10;
+    --card: #3d1018;
+    --accent: #e8b04a;
+    --text: #fbf3e6;
+    --muted: #d8bfa8;
+    --danger: #ff8a7a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #5a1422 0%, var(--bg) 70%);
+    color: var(--text);
+    display: flex; flex-direction: column; align-items: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+  header { text-align: center; margin: 8px 0 20px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
+  header p { margin: 2px 0 0; color: var(--accent); font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
+  main { width: 100%; max-width: 420px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .panel {
+    background: var(--card); border-radius: 18px; padding: 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); text-align: center;
+  }
+  .status { font-size: 18px; line-height: 1.4; min-height: 1.4em; }
+  .status.error { color: var(--danger); }
+  .small { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  button {
+    font: inherit; font-size: 18px; font-weight: 600;
+    border: 0; border-radius: 14px; padding: 16px 18px; width: 100%;
+    background: var(--accent); color: #2a0a10; cursor: pointer;
+  }
+  button.secondary { background: transparent; color: var(--text); border: 2px solid rgba(255,255,255,.25); }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 10px; }
+  .row button { flex: 1; }
+  .disc {
+    width: 150px; height: 150px; margin: 6px auto 14px; border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--accent) 0 14%, #111 15% 17%, transparent 18%),
+      repeating-radial-gradient(circle, #1a1a1a 0 2px, #262626 2px 4px);
+    box-shadow: 0 0 0 4px rgba(255,255,255,.08);
+  }
+  .disc.spin { animation: spin 2.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  #scanner { position: fixed; inset: 0; background: #000; z-index: 10; display: flex; flex-direction: column; }
+  #scanner video { flex: 1; width: 100%; object-fit: cover; }
+  #scanner .frame {
+    position: absolute; top: 50%; left: 50%; width: 64vw; max-width: 300px; aspect-ratio: 1;
+    transform: translate(-50%, -60%); border: 3px solid var(--accent); border-radius: 20px;
+    box-shadow: 0 0 0 100vmax rgba(0,0,0,.45);
+  }
+  #scanner .bar { padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); background: #000; }
+  footer { margin-top: 18px; font-size: 12px; color: var(--muted); text-align: center; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Muusika Ajatelg</h1>
+  <p>Jõulud</p>
+</header>
+
+<main>
+  <section class="panel">
+    <div id="disc" class="disc"></div>
+    <div id="status" class="status">Laen…</div>
+    <div id="hint" class="small" style="margin-top:8px"></div>
+  </section>
+
+  <button id="btnLogin" class="hidden">Logi Spotifysse sisse</button>
+
+  <div id="playControls" class="hidden">
+    <div class="row">
+      <button id="btnPause" class="secondary">⏸ Paus</button>
+      <button id="btnAgain" class="secondary">↻ Uus koht</button>
+    </div>
+  </div>
+
+  <button id="btnRetry" class="hidden">Proovi uuesti</button>
+  <button id="btnScan" class="hidden">📷 Skänni kaart</button>
+
+  <button id="btnLogout" class="secondary hidden" style="font-size:14px;padding:10px">Logi välja</button>
+</main>
+
+<footer>Kodune muusikamäng. Muusika: Spotify.</footer>
+
+<div id="scanner" class="hidden">
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="bar"><button id="btnCloseScan" class="secondary">Sulge</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+(() => {
+  // ---------- Settings ----------
+  const CLIENT_ID = "18978ffe202b44e49faccd1f9f89a4e7";
+  const REDIRECT_URI = "https://harmsalu.github.io/ajatelg/";
+  const SCOPES = "user-modify-playback-state user-read-playback-state";
+  const SHEET_ID = "1dyGFnhS3Lr-amQKDOVvFr1DuhHY9UnQndiRbCsefABo";
+  const SHEET_NAME = "Songs";
+  const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(SHEET_NAME)}`;
+  const CACHE_MS = 5 * 60 * 1000;
+
+  // ---------- Elements ----------
+  const $ = id => document.getElementById(id);
+  const el = {
+    status: $("status"), hint: $("hint"), disc: $("disc"),
+    login: $("btnLogin"), logout: $("btnLogout"), retry: $("btnRetry"), scan: $("btnScan"),
+    controls: $("playControls"), pause: $("btnPause"), again: $("btnAgain"),
+    scanner: $("scanner"), video: $("video"), closeScan: $("btnCloseScan"),
+  };
+
+  let currentCard = null;   // {id, trackId, min, max}
+  let paused = false;
+  let retryAction = null;
+
+  function show(node, on) { node.classList.toggle("hidden", !on); }
+  function setStatus(text, hint = "", isError = false) {
+    el.status.textContent = text;
+    el.status.classList.toggle("error", isError);
+    el.hint.textContent = hint;
+  }
+  function spinning(on) { el.disc.classList.toggle("spin", on); }
+  function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  // ---------- Spotify login (PKCE) ----------
+  function randomString(n) {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const vals = crypto.getRandomValues(new Uint8Array(n));
+    return Array.from(vals, v => chars[v % chars.length]).join("");
+  }
+  async function sha256b64url(text) {
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return btoa(String.fromCharCode(...new Uint8Array(hash)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function startLogin() {
+    const verifier = randomString(64);
+    store("aj_verifier", verifier);
+    const challenge = await sha256b64url(verifier);
+    const params = new URLSearchParams({
+      client_id: CLIENT_ID, response_type: "code", redirect_uri: REDIRECT_URI,
+      scope: SCOPES, code_challenge_method: "S256", code_challenge: challenge,
+    });
+    location.href = "https://accounts.spotify.com/authorize?" + params;
+  }
+  function saveTokens(data) {
+    store("aj_access", data.access_token);
+    store("aj_expires", String(Date.now() + (data.expires_in - 60) * 1000));
+    if (data.refresh_token) store("aj_refresh", data.refresh_token);
+  }
+  async function exchangeCode(code) {
+    const res = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: CLIENT_ID, grant_type: "authorization_code", code,
+        redirect_uri: REDIRECT_URI, code_verifier: load("aj_verifier") || "",
+      }),
+    });
+    if (!res.ok) throw new Error("Sisselogimine ebaõnnestus (" + res.status + ")");
+    saveTokens(await res.json());
+    store("aj_verifier", null);
+  }
+  async function refreshToken() {
+    const refresh = load("aj_refresh");
+    if (!refresh) return false;
+    const res = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: CLIENT_ID, grant_type: "refresh_token", refresh_token: refresh }),
+    });
+    if (!res.ok) return false;
+    saveTokens(await res.json());
+    return true;
+  }
+  async function getToken() {
+    const token = load("aj_access");
+    const exp = Number(load("aj_expires") || 0);
+    if (token && Date.now() < exp) return token;
+    if (await refreshToken()) return load("aj_access");
+    return null;
+  }
+  function logout() {
+    ["aj_access", "aj_expires", "aj_refresh", "aj_verifier"].forEach(k => store(k, null));
+    location.href = REDIRECT_URI;
+  }
+
+  // ---------- Spotify API ----------
+  async function api(method, path, body) {
+    const token = await getToken();
+    if (!token) throw Object.assign(new Error("login"), { login: true });
+    const res = await fetch("https://api.spotify.com/v1" + path, {
+      method,
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) {
+      if (await refreshToken()) return api(method, path, body);
+      throw Object.assign(new Error("login"), { login: true });
+    }
+    return res;
+  }
+  async function pickDevice() {
+    const res = await api("GET", "/me/player/devices");
+    if (!res.ok) return null;
+    const { devices = [] } = await res.json();
+    const usable = devices.filter(d => !d.is_restricted);
+    return usable.find(d => d.is_active) || usable.find(d => d.type === "Smartphone") || usable[0] || null;
+  }
+
+  // ---------- Song table ----------
+  function parseCSV(text) {
+    const rows = []; let row = []; let field = ""; let q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); rows.push(row); row = []; field = "";
+      } else field += c;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+  function toNumber(s) { const n = parseFloat(String(s).replace(",", ".")); return isNaN(n) ? null : n; }
+  function trackIdFrom(link) {
+    const m = String(link).match(/track[/:]([A-Za-z0-9]{22})/);
+    return m ? m[1] : null;
+  }
+  function buildIndex(rows) {
+    const head = rows[0].map(h => h.trim().toLowerCase());
+    const col = name => head.indexOf(name.toLowerCase());
+    const cId = col("Card ID"), cLink = col("Spotify link"), cMin = col("Start min (s)"), cMax = col("Start max (s)");
+    if ([cId, cLink, cMin, cMax].some(i => i < 0)) throw new Error("Tabelist ei leitud vajalikke veerge");
+    const index = {};
+    for (const r of rows.slice(1)) {
+      const id = String(r[cId] ?? "").split(/[.,]0+$/)[0].replace(/\D/g, "");
+      const trackId = trackIdFrom(r[cLink]);
+      if (!id || !trackId) continue;
+      index[id] = { id, trackId, min: toNumber(r[cMin]) ?? 30, max: toNumber(r[cMax]) ?? 60 };
+    }
+    return index;
+  }
+  async function getIndex(force = false) {
+    const cached = load("aj_sheet");
+    const cachedAt = Number(load("aj_sheet_at") || 0);
+    if (!force && cached && Date.now() - cachedAt < CACHE_MS) {
+      try { return buildIndex(parseCSV(cached)); } catch (e) {}
+    }
+    try {
+      const res = await fetch(SHEET_URL + "&t=" + Date.now());
+      if (!res.ok) throw new Error(String(res.status));
+      const text = await res.text();
+      const index = buildIndex(parseCSV(text));
+      store("aj_sheet", text); store("aj_sheet_at", String(Date.now()));
+      return index;
+    } catch (e) {
+      if (cached) return buildIndex(parseCSV(cached));
+      throw new Error("Lugude tabelit ei saanud laadida");
+    }
+  }
+
+  // ---------- Playing ----------
+  function randomStartMs(card) {
+    const lo = Math.max(0, Math.min(card.min, card.max));
+    const hi = Math.max(card.min, card.max);
+    return Math.round((lo + Math.random() * (hi - lo)) * 1000);
+  }
+  async function playCard(card) {
+    currentCard = card;
+    show(el.retry, false); show(el.login, false);
+    setStatus("Panen loo mängima…");
+    const device = await pickDevice();
+    if (!device) {
+      spinning(false); show(el.controls, false);
+      setStatus("Spotify ei ole lahti", "Ava telefonis Spotify äpp, pane mõni lugu korraks mängima ja tule siis tagasi.", true);
+      retryAction = () => playCard(card); show(el.retry, true); show(el.scan, true);
+      return;
+    }
+    const res = await api("PUT", "/me/player/play?device_id=" + encodeURIComponent(device.id), {
+      uris: ["spotify:track:" + card.trackId], position_ms: randomStartMs(card),
+    });
+    if (res.ok || res.status === 204 || res.status === 202) {
+      paused = false; el.pause.textContent = "⏸ Paus";
+      spinning(true); show(el.controls, true); show(el.scan, true);
+      setStatus("🎵 Kuula ja arva!", "Kaart " + card.id + " · " + device.name);
+      return;
+    }
+    let msg = "Lugu ei hakanud mängima (" + res.status + ")";
+    try { const j = await res.json(); if (j.error && j.error.reason === "PREMIUM_REQUIRED") msg = "Selleks on vaja Spotify Premiumit"; } catch (e) {}
+    spinning(false);
+    setStatus(msg, "Kontrolli, et Spotify äpp on lahti, ja proovi uuesti.", true);
+    retryAction = () => playCard(card); show(el.retry, true); show(el.scan, true);
+  }
+  async function handleCard(cardId) {
+    show(el.controls, false); spinning(false);
+    setStatus("Otsin kaarti…");
+    let index;
+    try { index = await getIndex(); }
+    catch (e) { setStatus(e.message, "Kontrolli internetiühendust.", true); retryAction = () => handleCard(cardId); show(el.retry, true); return; }
+    let card = index[cardId];
+    if (!card) { index = await getIndex(true).catch(() => index); card = index[cardId]; }
+    if (!card) { setStatus("Kaarti " + cardId + " ei leitud", "Seda kaarti pole tabelis.", true); show(el.scan, true); return; }
+    try { await playCard(card); }
+    catch (e) {
+      if (e.login) { store("aj_pending", cardId); askLogin(); }
+      else { setStatus("Midagi läks valesti", e.message, true); retryAction = () => handleCard(cardId); show(el.retry, true); show(el.scan, true); }
+    }
+  }
+  async function togglePause() {
+    try {
+      if (!paused) { await api("PUT", "/me/player/pause"); paused = true; spinning(false); el.pause.textContent = "▶ Jätka"; }
+      else { await api("PUT", "/me/player/play"); paused = false; spinning(true); el.pause.textContent = "⏸ Paus"; }
+    } catch (e) { if (e.login) askLogin(); }
+  }
+  function cardIdFromText(text) {
+    try {
+      const u = new URL(text, REDIRECT_URI);
+      const c = u.searchParams.get("c");
+      if (c) return c.trim();
+    } catch (e) {}
+    const m = String(text).match(/^\s*(\d{3,6})\s*$/);
+    return m ? m[1] : null;
+  }
+
+  // ---------- In-page QR scanner ----------
+  let stream = null, scanning = false;
+  async function openScanner() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    } catch (e) {
+      setStatus("Kaamerat ei saanud avada", "Luba brauseris kaamera kasutamine või skänni kaart telefoni tavalise kaameraga.", true);
+      return;
+    }
+    el.video.srcObject = stream; await el.video.play();
+    show(el.scanner, true); scanning = true;
+    const detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const tick = async () => {
+      if (!scanning) return;
+      let text = null;
+      try {
+        if (detector) {
+          const codes = await detector.detect(el.video);
+          if (codes.length) text = codes[0].rawValue;
+        } else if (window.jsQR && el.video.videoWidth) {
+          canvas.width = el.video.videoWidth; canvas.height = el.video.videoHeight;
+          ctx.drawImage(el.video, 0, 0);
+          const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+          if (code) text = code.data;
+        }
+      } catch (e) {}
+      const id = text && cardIdFromText(text);
+      if (id) { closeScanner(); history.replaceState(null, "", REDIRECT_URI + "?c=" + id); handleCard(id); return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  function closeScanner() {
+    scanning = false; show(el.scanner, false);
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  }
+
+  // ---------- Start ----------
+  function askLogin() {
+    spinning(false); show(el.controls, false); show(el.scan, false);
+    setStatus("Logi Spotifysse sisse", "Seda on vaja ainult esimesel korral. Vaja on Spotify Premiumit.");
+    show(el.login, true);
+  }
+  async function init() {
+    el.login.onclick = startLogin;
+    el.logout.onclick = logout;
+    el.retry.onclick = () => { show(el.retry, false); retryAction && retryAction(); };
+    el.scan.onclick = openScanner;
+    el.closeScan.onclick = closeScanner;
+    el.pause.onclick = togglePause;
+    el.again.onclick = () => currentCard && playCard(currentCard).catch(e => e.login && askLogin());
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("error")) {
+      setStatus("Sisselogimine katkestati", params.get("error"), true);
+      history.replaceState(null, "", REDIRECT_URI); show(el.login, true); return;
+    }
+    if (params.get("code")) {
+      setStatus("Login sisse…");
+      try { await exchangeCode(params.get("code")); }
+      catch (e) { history.replaceState(null, "", REDIRECT_URI); setStatus(e.message, "", true); show(el.login, true); return; }
+      const pending = load("aj_pending"); store("aj_pending", null);
+      history.replaceState(null, "", REDIRECT_URI + (pending ? "?c=" + pending : ""));
+      if (pending) return handleCard(pending);
+    }
+
+    const token = await getToken();
+    show(el.logout, !!token);
+    const cardId = params.get("c");
+    if (cardId) {
+      if (!token) { store("aj_pending", cardId); askLogin(); return; }
+      return handleCard(cardId.trim());
+    }
+    if (!token) { askLogin(); return; }
+    setStatus("Valmis!", "Skänni kaart telefoni kaameraga või vajuta all olevat nuppu.");
+    show(el.scan, true);
+    getIndex().catch(() => {});
+  }
+  init();
+})();
+</script>
+</body>
+</html>
