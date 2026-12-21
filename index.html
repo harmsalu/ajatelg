@@ -534,5 +534,20 @@
   requestAnimationFrame(frame);
 }
 </script>
+<script>
+// Keep the screen on while the game is open, so the phone does not lock and show Spotify's song on the lock screen.
+{
+  let lock = null;
+  async function keepAwake() {
+    if (!("wakeLock" in navigator) || document.visibilityState !== "visible" || lock) return;
+    try { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); }
+    catch (e) { lock = null; }
+  }
+  keepAwake();
+  document.addEventListener("visibilitychange", keepAwake);
+  document.addEventListener("click", keepAwake, true);
+  document.addEventListener("touchend", keepAwake, true);
+}
+</script>
 </body>
 </html>
