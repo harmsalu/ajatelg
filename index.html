@@ -42,10 +42,10 @@
   main { width: 100%; max-width: 400px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
 
   /* the ivory "card" */
-  .panel { background: var(--ivory); color: var(--ink); border-radius: 4px; padding: 30px 24px 26px; text-align: center; }
+  .panel { background: transparent; color: var(--ivory); padding: 10px 12px 18px; text-align: center; }
   .status { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.2; min-height: 1.2em; }
-  .status.error { color: var(--danger); font-style: italic; }
-  .small { font-size: 12px; letter-spacing: .04em; color: #7d5a55; line-height: 1.6; }
+  .status.error { color: #f0b9a8; font-style: italic; }
+  .small { font-size: 12px; letter-spacing: .04em; color: var(--muted); line-height: 1.6; }
   #hint { margin-top: 10px; }
 
   button {
@@ -62,23 +62,24 @@
   .row button { flex: 1; }
 
   /* minimal record: hairline gold rings, a dot travels round while a song plays */
-  .disc { position: relative; width: 120px; height: 120px; margin: 0 auto 22px; border-radius: 50%; border: 1px solid var(--gold-soft); }
-  .disc::before { content: ""; position: absolute; inset: 22px; border-radius: 50%; border: 1px solid rgba(176,138,69,.45); }
+  .disc { position: relative; width: 150px; height: 150px; margin: 4px auto 26px; border-radius: 50%; border: 1px solid var(--gold); }
+  .disc::before { content: ""; position: absolute; inset: 26px; border-radius: 50%; border: 1px solid rgba(243,237,227,.55); }
   .disc::after {
-    content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--bordeaux);
-    top: -4px; left: calc(50% - 3.5px); transform-origin: 3.5px 64px;
+    content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--ivory); box-shadow: 0 0 0 3px var(--bordeaux);
+    top: -4px; left: calc(50% - 3.5px); transform-origin: 3.5px 79px;
   }
   .disc.spin::after { animation: spin 3s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .hidden { display: none !important; }
 
-  #speakerBox { padding: 16px 18px !important; text-align: left; }
-  #speakerBox .small { text-transform: uppercase; letter-spacing: .22em; font-size: 10px; color: #8a6a63; margin-bottom: 8px; }
+  #speakerBox { padding: 14px 2px 4px !important; text-align: left; border-top: 1px solid rgba(224,180,92,.35); margin-top: 6px; }
+  #speakerBox .small { text-transform: uppercase; letter-spacing: .22em; font-size: 10px; color: var(--gold); margin-bottom: 6px; }
   #speaker {
-    flex: 1; font-family: var(--sans); font-size: 15px; padding: 10px 6px; border: 0; border-bottom: 1px solid rgba(74,18,28,.3);
-    border-radius: 0; background: transparent; color: var(--ink); appearance: none; -webkit-appearance: none;
+    flex: 1; font-family: var(--sans); font-size: 15px; padding: 10px 6px; border: 0; border-bottom: 1px solid rgba(243,237,227,.35);
+    border-radius: 0; background: transparent; color: var(--ivory); appearance: none; -webkit-appearance: none;
   }
-  #btnSpeakers { flex: 0 0 auto; width: auto; padding: 8px 12px; color: var(--ink); border-color: rgba(74,18,28,.25); letter-spacing: 0; font-size: 16px; }
+  #btnSpeakers { flex: 0 0 auto; width: auto; padding: 8px 12px; color: var(--ivory); border-color: rgba(243,237,227,.3); letter-spacing: 0; font-size: 16px; }
+  #speaker option { color: #222; }
   #btnLogout { font-size: 10px; padding: 12px; border: 0; color: var(--muted); }
 
   #scanner { position: fixed; inset: 0; background: #000; z-index: 10; display: flex; flex-direction: column; }
