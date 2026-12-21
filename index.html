@@ -65,15 +65,8 @@
   .row { display: flex; gap: 10px; }
   .row button { flex: 1; }
 
-  /* minimal record: hairline gold rings, a dot travels round while a song plays */
-  .disc { position: relative; width: 150px; height: 150px; margin: 4px auto 26px; border-radius: 50%; border: 1px solid var(--gold); }
-  .disc::before { content: ""; position: absolute; inset: 26px; border-radius: 50%; border: 1px solid rgba(243,237,227,.55); }
-  .disc::after {
-    content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--ivory); box-shadow: 0 0 0 3px var(--bordeaux);
-    top: -4px; left: calc(50% - 3.5px); transform-origin: 3.5px 79px;
-  }
-  .disc.spin::after { animation: spin 3s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  /* animated rings: wavy ripples while a song plays, still when paused */
+  .disc { display: block; width: 190px; height: 190px; margin: 0 auto 18px; }
   .hidden { display: none !important; }
 
   #speakerBox { padding: 14px 2px 4px !important; text-align: left; border-top: 1px solid rgba(224,180,92,.35); margin-top: 6px; }
@@ -105,7 +98,7 @@
 
 <main>
   <section class="panel">
-    <div id="disc" class="disc"></div>
+    <canvas id="disc" class="disc" aria-hidden="true"></canvas>
     <div id="status" class="status">Laen…</div>
     <div id="hint" class="small"></div>
   </section>
@@ -503,6 +496,43 @@
   }
   init();
 })();
+</script>
+<script>
+// Rings: gold wavy outer ring, ivory inner ring, wavy ripples spreading out while a song plays.
+{
+  const cv = document.getElementById("disc"), S = 190, C = S / 2, R = 68, r = 45;
+  const d = devicePixelRatio || 1; cv.width = S * d; cv.height = S * d;
+  const x = cv.getContext("2d"); x.scale(d, d);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const GOLD = "#e0b45c";
+  let t = 0, a = 0, last = performance.now();
+  function wavy(rad, k, stroke, w, ph) {
+    x.beginPath();
+    for (let s = 0; s <= 240; s++) {
+      const th = s / 240 * Math.PI * 2;
+      const dd = (Math.sin(th * 6 + t * 1.9 + ph) * 2 + Math.sin(th * 11 - t * 2.7 + ph) * 1.1 + Math.sin(th * 3 + t * 1.1) * 1.4) * a * k;
+      const rr = rad + dd, px = C + rr * Math.cos(th), py = C + rr * Math.sin(th);
+      s ? x.lineTo(px, py) : x.moveTo(px, py);
+    }
+    x.closePath(); x.strokeStyle = stroke; x.lineWidth = w; x.stroke();
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const on = cv.classList.contains("spin") && !reduce;
+    a += ((on ? 1 : 0) - a) * 0.06;
+    if (on || a > 0.005) t += dt;
+    x.clearRect(0, 0, S, S);
+    for (let n = 0; n < 4; n++) {
+      const p = (t * 0.25 + n / 4) % 1, al = (1 - p) * 0.7 * a;
+      if (al > 0.01) wavy(r + p * (C - r - 6), 0.4 + p * 0.9, n % 2 ? "rgba(243,237,227," + al * 0.8 + ")" : "rgba(224,180,92," + al + ")", 0.9, n * 1.3);
+    }
+    wavy(R, 1, GOLD, 1.2, 0);
+    x.beginPath(); x.arc(C, C, r + Math.sin(t * 1.6) * 2 * a, 0, Math.PI * 2);
+    x.strokeStyle = "rgba(243,237,227,.6)"; x.lineWidth = 1; x.stroke();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 </script>
 </body>
 </html>
