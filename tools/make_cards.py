@@ -42,9 +42,11 @@ def fit_lines(text, font, size, width, max_lines, min_size):
     return simpleSplit(text, font, min_size, width)[:max_lines], min_size
 
 
-def background(c, x, y, w, h, bleed):
+def background(c, x, y, w, h, bleed, frame=True):
     c.setFillColor(BG)
     c.rect(x - bleed, y - bleed, w + 2 * bleed, h + 2 * bleed, stroke=0, fill=1)
+    if not frame:
+        return
     # thin gold inner frame
     c.setStrokeColor(GOLD); c.setLineWidth(0.6)
     m = 3.2 * mm
@@ -68,8 +70,8 @@ def draw_front(c, card, x, y, w, h, bleed=0):
     c.drawCentredString(x + w / 2, y + 6.3 * mm * k, "SKÄNNI  •  KUULA  •  ARVA")
 
 def draw_back(c, card, x, y, w, h, bleed=0):
-    """Answer side: artist, year, title."""
-    background(c, x, y, w, h, bleed)
+    """Answer side: artist, year, title. No frame here: a frame shows any front/back misalignment."""
+    background(c, x, y, w, h, bleed, frame=False)
     k = w / (65 * mm)
     tall = h > w * 1.05
     tw = w - 12 * mm * k; cx = x + w / 2
@@ -96,23 +98,42 @@ def draw_back(c, card, x, y, w, h, bleed=0):
     c.setFillColor(MUTED); c.setFont("PR", 5 * k)
     c.drawCentredString(cx, y + 5.6 * mm * k, f"#{card['Card ID']}")
 
-def proof(cards, out, w_mm=65, h_mm=65, gap_mm=4):
-    w = w_mm * mm; h = h_mm * mm; gap = gap_mm * mm
+def crop_marks(c, xs, ys, x_lo, x_hi, y_lo, y_hi):
+    """Short cut marks outside the card grid, at every card edge."""
+    c.setStrokeColorRGB(0, 0, 0); c.setLineWidth(0.25)
+    L = 3 * mm
+    for x in xs:
+        c.line(x, y_hi + 1 * mm, x, y_hi + 1 * mm + L); c.line(x, y_lo - 1 * mm, x, y_lo - 1 * mm - L)
+    for y in ys:
+        c.line(x_lo - 1 * mm, y, x_lo - 1 * mm - L, y); c.line(x_hi + 1 * mm, y, x_hi + 1 * mm + L, y)
+
+
+def proof(cards, out, w_mm=65, h_mm=65, gap_mm=None, back_dx_mm=0.0):
+    """A4 sheets. Each card is drawn with half the gap as bleed, so a small front/back shift
+    does not show. back_dx_mm moves the back pages sideways to cancel the printer's duplex offset."""
+    if gap_mm is None:
+        gap_mm = 4 if w_mm * 3 + 12 > 205 else 6   # square 65 mm needs a tighter gap to keep 3 per row
+    w = w_mm * mm; h = h_mm * mm; gap = gap_mm * mm; bl = gap / 2
     pw, ph = A4
-    cols = int((pw - 5 * mm + gap) // (w + gap)); rows = int((ph - 8 * mm + gap) // (h + gap))
+    cols = int((pw - 4 * mm + gap) // (w + gap)); rows = int((ph - 16 * mm + gap) // (h + gap))
     gw = cols * w + (cols - 1) * gap; gh = rows * h + (rows - 1) * gap
     x0 = (pw - gw) / 2; y0 = (ph - gh) / 2
+    xs = sorted({x0 + i * (w + gap) for i in range(cols)} | {x0 + i * (w + gap) + w for i in range(cols)})
+    ys = sorted({y0 + i * (h + gap) for i in range(rows)} | {y0 + i * (h + gap) + h for i in range(rows)})
     c = canvas.Canvas(out, pagesize=A4); c.setTitle(f"Muusika Ajatelg – proovileht {w_mm:g}×{h_mm:g} mm")
     per = cols * rows
     for start in range(0, len(cards), per):
         chunk = cards[start:start + per]
         for side in ("front", "back"):
+            dx = back_dx_mm * mm if side == "back" else 0
             for i, card in enumerate(chunk):
                 r, col = divmod(i, cols)
                 if side == "back":  # mirror columns so backs line up when printed double-sided (long-edge flip)
                     col = cols - 1 - col
-                x = x0 + col * (w + gap); y = y0 + gh - (r + 1) * h - r * gap
-                (draw_front if side == "front" else draw_back)(c, card, x, y, w, h)
+                x = x0 + col * (w + gap) + dx; y = y0 + gh - (r + 1) * h - r * gap
+                (draw_front if side == "front" else draw_back)(c, card, x, y, w, h, bleed=bl)
+            if side == "front":
+                crop_marks(c, xs, ys, x0 - bl, x0 + gw + bl, y0 - bl, y0 + gh + bl)
             c.showPage()
     c.save()
 
@@ -132,4 +153,8 @@ if __name__ == "__main__":
     if len(sys.argv) > 4:
         ids = sys.argv[4].split(",")
         cards = [c for c in cards if c["Card ID"] in ids]
-    (proof if mode == "proof" else print_file)(cards, out, w_mm, h_mm)
+    if mode == "proof":
+        dx = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
+        proof(cards, out, w_mm, h_mm, back_dx_mm=dx)
+    else:
+        print_file(cards, out, w_mm, h_mm)
