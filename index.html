@@ -3,67 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#7a1020">
+<meta name="theme-color" content="#5a1422">
 <title>Muusika Ajatelg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #2a0a10;
-    --card: #3d1018;
-    --accent: #e8b04a;
-    --text: #fbf3e6;
-    --muted: #d8bfa8;
-    --danger: #ff8a7a;
+    --bordeaux: #5a1422;
+    --bordeaux-deep: #45101a;
+    --green: #1f3a2c;
+    --green-hi: #2a4b3a;
+    --ivory: #f3ede3;
+    --gold: #e0b45c;
+    --gold-soft: #b08a45;
+    --ink: #4a121c;
+    --muted: #d9c3b0;
+    --danger: #8f1d2c;
+    --serif: "Cormorant Garamond", Georgia, serif;
+    --sans: "Montserrat", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(circle at 50% 0%, #5a1422 0%, var(--bg) 70%);
-    color: var(--text);
+    font-family: var(--sans); font-weight: 300;
+    background: var(--bordeaux);
+    color: var(--ivory);
     display: flex; flex-direction: column; align-items: center;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
     -webkit-tap-highlight-color: transparent;
   }
-  header { text-align: center; margin: 8px 0 20px; }
-  header h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
-  header p { margin: 2px 0 0; color: var(--accent); font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
-  main { width: 100%; max-width: 420px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
-  .panel {
-    background: var(--card); border-radius: 18px; padding: 20px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.35); text-align: center;
+  header { text-align: center; margin: 18px 0 28px; }
+  header h1 {
+    margin: 0; font-family: var(--sans); font-weight: 400; font-size: 13px;
+    letter-spacing: .38em; text-transform: uppercase; color: var(--ivory);
   }
-  .status { font-size: 18px; line-height: 1.4; min-height: 1.4em; }
-  .status.error { color: var(--danger); }
-  .small { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  header p { margin: 8px 0 0; font-family: var(--serif); font-style: italic; font-size: 22px; letter-spacing: .08em; color: var(--gold); }
+  main { width: 100%; max-width: 400px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+  /* the ivory "card" */
+  .panel { background: var(--ivory); color: var(--ink); border-radius: 4px; padding: 30px 24px 26px; text-align: center; }
+  .status { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.2; min-height: 1.2em; }
+  .status.error { color: var(--danger); font-style: italic; }
+  .small { font-size: 12px; letter-spacing: .04em; color: #7d5a55; line-height: 1.6; }
+  #hint { margin-top: 10px; }
+
   button {
-    font: inherit; font-size: 18px; font-weight: 600;
-    border: 0; border-radius: 14px; padding: 16px 18px; width: 100%;
-    background: var(--accent); color: #2a0a10; cursor: pointer;
+    font-family: var(--sans); font-weight: 500; font-size: 12px; letter-spacing: .24em; text-transform: uppercase;
+    border: 0; border-radius: 2px; padding: 18px 18px; width: 100%;
+    background: var(--green); color: var(--ivory); cursor: pointer;
+    transition: background .2s, opacity .2s;
   }
-  button.secondary { background: transparent; color: var(--text); border: 2px solid rgba(255,255,255,.25); }
-  button:disabled { opacity: .5; }
+  button:active { background: var(--green-hi); }
+  button.secondary { background: transparent; color: var(--ivory); border: 1px solid rgba(243,237,227,.35); }
+  button.secondary:active { background: rgba(243,237,227,.08); }
+  button:disabled { opacity: .45; }
   .row { display: flex; gap: 10px; }
   .row button { flex: 1; }
-  .disc {
-    width: 150px; height: 150px; margin: 6px auto 14px; border-radius: 50%;
-    background:
-      radial-gradient(circle, var(--accent) 0 14%, #111 15% 17%, transparent 18%),
-      repeating-radial-gradient(circle, #1a1a1a 0 2px, #262626 2px 4px);
-    box-shadow: 0 0 0 4px rgba(255,255,255,.08);
+
+  /* minimal record: hairline gold rings, a dot travels round while a song plays */
+  .disc { position: relative; width: 120px; height: 120px; margin: 0 auto 22px; border-radius: 50%; border: 1px solid var(--gold-soft); }
+  .disc::before { content: ""; position: absolute; inset: 22px; border-radius: 50%; border: 1px solid rgba(176,138,69,.45); }
+  .disc::after {
+    content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--bordeaux);
+    top: -4px; left: calc(50% - 3.5px); transform-origin: 3.5px 64px;
   }
-  .disc.spin { animation: spin 2.2s linear infinite; }
+  .disc.spin::after { animation: spin 3s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .hidden { display: none !important; }
+
+  #speakerBox { padding: 16px 18px !important; text-align: left; }
+  #speakerBox .small { text-transform: uppercase; letter-spacing: .22em; font-size: 10px; color: #8a6a63; margin-bottom: 8px; }
+  #speaker {
+    flex: 1; font-family: var(--sans); font-size: 15px; padding: 10px 6px; border: 0; border-bottom: 1px solid rgba(74,18,28,.3);
+    border-radius: 0; background: transparent; color: var(--ink); appearance: none; -webkit-appearance: none;
+  }
+  #btnSpeakers { flex: 0 0 auto; width: auto; padding: 8px 12px; color: var(--ink); border-color: rgba(74,18,28,.25); letter-spacing: 0; font-size: 16px; }
+  #btnLogout { font-size: 10px; padding: 12px; border: 0; color: var(--muted); }
+
   #scanner { position: fixed; inset: 0; background: #000; z-index: 10; display: flex; flex-direction: column; }
   #scanner video { flex: 1; width: 100%; object-fit: cover; }
   #scanner .frame {
     position: absolute; top: 50%; left: 50%; width: 64vw; max-width: 300px; aspect-ratio: 1;
-    transform: translate(-50%, -60%); border: 3px solid var(--accent); border-radius: 20px;
-    box-shadow: 0 0 0 100vmax rgba(0,0,0,.45);
+    transform: translate(-50%, -60%); border: 1px solid var(--gold); border-radius: 4px;
+    box-shadow: 0 0 0 100vmax rgba(0,0,0,.5);
   }
-  #scanner .bar { padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); background: #000; }
-  footer { margin-top: 18px; font-size: 12px; color: var(--muted); text-align: center; }
-  footer a { color: var(--muted); }
+  #scanner .bar { padding: 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); background: #000; }
+  footer { margin-top: 26px; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); text-align: center; opacity: .7; }
 </style>
 </head>
 <body>
@@ -76,33 +102,33 @@
   <section class="panel">
     <div id="disc" class="disc"></div>
     <div id="status" class="status">Laen…</div>
-    <div id="hint" class="small" style="margin-top:8px"></div>
+    <div id="hint" class="small"></div>
   </section>
 
   <button id="btnLogin" class="hidden">Logi Spotifysse sisse</button>
 
   <div id="playControls" class="hidden">
     <div class="row">
-      <button id="btnPause" class="secondary">⏸ Paus</button>
-      <button id="btnAgain" class="secondary">↻ Uus koht</button>
+      <button id="btnPause" class="secondary">Paus</button>
+      <button id="btnAgain" class="secondary">Uus koht</button>
     </div>
   </div>
 
   <button id="btnRetry" class="hidden">Proovi uuesti</button>
-  <button id="btnScan" class="hidden">📷 Skänni kaart</button>
+  <button id="btnScan" class="hidden">Skänni kaart</button>
 
-  <div id="speakerBox" class="panel hidden" style="padding:14px;text-align:left">
-    <div class="small" style="margin-bottom:6px">🔈 Kus muusika mängib</div>
+  <div id="speakerBox" class="panel hidden">
+    <div class="small">Kus muusika mängib</div>
     <div class="row">
-      <select id="speaker" style="flex:1;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:0;background:#fbf3e6;color:#2a0a10"></select>
-      <button id="btnSpeakers" class="secondary" style="flex:0 0 auto;width:auto;padding:10px 14px;font-size:16px">↻</button>
+      <select id="speaker"></select>
+      <button id="btnSpeakers" class="secondary" aria-label="Värskenda">↻</button>
     </div>
   </div>
 
-  <button id="btnLogout" class="secondary hidden" style="font-size:14px;padding:10px">Logi välja</button>
+  <button id="btnLogout" class="secondary hidden">Logi välja</button>
 </main>
 
-<footer>Kodune muusikamäng. Muusika: Spotify.</footer>
+<footer>Kodune muusikamäng · Spotify</footer>
 
 <div id="scanner" class="hidden">
   <video id="video" playsinline muted></video>
@@ -339,9 +365,9 @@
       res = await playOn();
     }
     if (res.ok || res.status === 204 || res.status === 202) {
-      paused = false; el.pause.textContent = "⏸ Paus";
+      paused = false; el.pause.textContent = "Paus";
       spinning(true); show(el.controls, true); show(el.scan, true);
-      setStatus("🎵 Kuula ja arva!", "Kaart " + card.id + " · " + device.name);
+      setStatus("Kuula ja arva", "Kaart " + card.id + " · " + device.name);
       return;
     }
     let msg = "Lugu ei hakanud mängima (" + res.status + ")";
@@ -372,8 +398,8 @@
   }
   async function togglePause() {
     try {
-      if (!paused) { await api("PUT", "/me/player/pause"); paused = true; spinning(false); el.pause.textContent = "▶ Jätka"; }
-      else { await api("PUT", "/me/player/play"); paused = false; spinning(true); el.pause.textContent = "⏸ Paus"; }
+      if (!paused) { await api("PUT", "/me/player/pause"); paused = true; spinning(false); el.pause.textContent = "Jätka"; }
+      else { await api("PUT", "/me/player/play"); paused = false; spinning(true); el.pause.textContent = "Paus"; }
     } catch (e) { if (e.login) askLogin(); }
   }
   function cardIdFromText(text) {
@@ -465,7 +491,7 @@
       return handleCard(cardId.trim());
     }
     if (!token) { askLogin(); return; }
-    setStatus("Valmis!", "Skänni kaart telefoni kaameraga või vajuta all olevat nuppu.");
+    setStatus("Valmis", "Skänni kaart telefoni kaameraga või vajuta all olevat nuppu.");
     show(el.scan, true);
     getIndex().catch(() => {});
     refreshSpeakers();
