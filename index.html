@@ -91,6 +91,14 @@
   <button id="btnRetry" class="hidden">Proovi uuesti</button>
   <button id="btnScan" class="hidden">📷 Skänni kaart</button>
 
+  <div id="speakerBox" class="panel hidden" style="padding:14px;text-align:left">
+    <div class="small" style="margin-bottom:6px">🔈 Kus muusika mängib</div>
+    <div class="row">
+      <select id="speaker" style="flex:1;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:0;background:#fbf3e6;color:#2a0a10"></select>
+      <button id="btnSpeakers" class="secondary" style="flex:0 0 auto;width:auto;padding:10px 14px;font-size:16px">↻</button>
+    </div>
+  </div>
+
   <button id="btnLogout" class="secondary hidden" style="font-size:14px;padding:10px">Logi välja</button>
 </main>
 
@@ -215,12 +223,35 @@
     }
     return res;
   }
-  async function pickDevice() {
+  async function listDevices() {
     const res = await api("GET", "/me/player/devices");
-    if (!res.ok) return null;
+    if (!res.ok) return [];
     const { devices = [] } = await res.json();
-    const usable = devices.filter(d => !d.is_restricted);
-    return usable.find(d => d.is_active) || usable.find(d => d.type === "Smartphone") || usable[0] || null;
+    return devices.filter(d => !d.is_restricted);
+  }
+  async function pickDevice() {
+    const usable = await listDevices();
+    fillSpeakers(usable);
+    const wanted = load("aj_speaker");   // device name chosen by the player, or empty = automatic
+    return (wanted && usable.find(d => d.name === wanted))
+      || usable.find(d => d.is_active) || usable.find(d => d.type === "Smartphone") || usable[0] || null;
+  }
+  function fillSpeakers(devices) {
+    const sel = $("speaker");
+    const wanted = load("aj_speaker") || "";
+    const names = devices.map(d => d.name);
+    if (wanted && !names.includes(wanted)) names.push(wanted);
+    sel.innerHTML = "";
+    const auto = new Option("Automaatne (aktiivne seade)", ""); sel.add(auto);
+    for (const n of names) {
+      const d = devices.find(x => x.name === n);
+      sel.add(new Option(d ? n + (d.is_active ? " ✓" : "") : n + " (pole praegu saadaval)", n));
+    }
+    sel.value = wanted;
+    show($("speakerBox"), true);
+  }
+  async function refreshSpeakers() {
+    try { fillSpeakers(await listDevices()); } catch (e) { if (e.login) askLogin(); }
   }
 
   // ---------- Song table ----------
@@ -408,6 +439,8 @@
     el.scan.onclick = openScanner;
     el.closeScan.onclick = closeScanner;
     el.pause.onclick = togglePause;
+    $("speaker").onchange = e => store("aj_speaker", e.target.value || null);
+    $("btnSpeakers").onclick = refreshSpeakers;
     el.again.onclick = () => currentCard && playCard(currentCard).catch(e => e.login && askLogin());
 
     const params = new URLSearchParams(location.search);
@@ -435,6 +468,7 @@
     setStatus("Valmis!", "Skänni kaart telefoni kaameraga või vajuta all olevat nuppu.");
     show(el.scan, true);
     getIndex().catch(() => {});
+    refreshSpeakers();
   }
   init();
 })();
