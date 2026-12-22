@@ -264,7 +264,8 @@
     fillSpeakers(usable);
     const wanted = load("aj_speaker");   // device name chosen by the player, or empty = automatic
     return (wanted && usable.find(d => d.name === wanted))
-      || usable.find(d => d.is_active) || usable.find(d => d.type === "Smartphone") || usable[0] || null;
+      || usable.find(d => d.is_active) || usable.find(d => d.type === "Smartphone") || null;
+    // Automatic never wakes up a speaker on its own: a speaker plays only when it is active or chosen below.
   }
   function fillSpeakers(devices) {
     const sel = $("speaker");
@@ -353,7 +354,7 @@
     const device = await pickDevice();
     if (!device) {
       spinning(false); show(el.controls, false);
-      setStatus("Spotify ei ole lahti", "Ava telefonis Spotify äpp, pane mõni lugu korraks mängima ja tule siis tagasi.", true);
+      setStatus("Kus muusika mängib?", "Telefonis mängimiseks ava Spotify äpp, pane mõni lugu korraks mängima ja tule tagasi. Kõlari jaoks vali see allpool.", true);
       retryAction = () => playCard(card); show(el.retry, true); show(el.scan, true);
       return;
     }
